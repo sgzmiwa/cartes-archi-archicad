@@ -17,12 +17,16 @@ https://github.com/sgzmiwa/cartes-archi-archicad/tree/main/tapir
 
 Sans le lien GitHub : bouton vert **Code > Download ZIP** en haut de cette page, décompressez, puis **Add scripts > A folder of scripts** et choisissez le dossier `tapir`.
 
+## Mises à jour
+
+Tapir vérifie les nouveautés une fois par jour, au démarrage d'Archicad. Pour les prendre tout de suite : palette Tapir, liste des scripts, **Reload scripts...** en bas de la liste.
+
 ## Utilisation
 
 1. Sur cartes.archi, ouvrez votre analyse et téléchargez le site 3D pour Archicad (un fichier zip).
 2. Dans Archicad, créez un projet vide.
 3. Menu **Tapir > Script Manager** : sélectionnez **Site cartes.archi** et cliquez sur **Run**.
-4. Choisissez « Un fichier zip téléchargé sur cartes.archi », puis le zip.
+4. Choisissez le zip du site 3D.
 5. Si le projet n'a jamais été enregistré, indiquez où l'enregistrer.
 
 Si le projet était déjà enregistré, il reste intact : l'import se fait dans une copie à côté. Le script y crée les calques, les surfaces, les Formes et le terrain. Un journal `.import.json` relie chaque bâtiment à son identifiant de la BD TOPO.

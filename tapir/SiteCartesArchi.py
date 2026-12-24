@@ -26,6 +26,7 @@ https://github.com/sgzmiwa/cartes-archi-archicad
 """
 import argparse
 import datetime
+import os
 import sys
 import tempfile
 import zipfile
@@ -70,16 +71,14 @@ def refus_du_projet(client, info: dict):
     return None
 
 
-# La connexion au compte n'est pas encore ouverte sur cartes.archi : le bouton reste grisé.
+# La connexion au compte n'est pas encore ouverte sur cartes.archi : on demande directement le zip.
 # Passer à True le jour de l'ouverture. CARTES_ARCHI_URL (serveur d'essai) l'active aussi.
 COMPTE_OUVERT = False
 
 
 def demander_origine():
     """Petite fenêtre à trois boutons : "compte", "fichier" ou None si la fenêtre est fermée."""
-    import os
     import tkinter
-    ouvert = COMPTE_OUVERT or bool(os.environ.get("CARTES_ARCHI_URL"))
     racine = tkinter.Tk()
     racine.title(SCRIPT_NAME)
     racine.resizable(False, False)
@@ -91,8 +90,7 @@ def demander_origine():
 
     tkinter.Label(racine, text="D'où vient le site 3D à importer ?", padx=28, pady=16).pack()
     tkinter.Button(racine, text="Un fichier zip téléchargé sur cartes.archi", width=40, command=lambda: choisir("fichier")).pack(padx=20, pady=4)
-    tkinter.Button(racine, text="Mon compte cartes.archi" + ("" if ouvert else " (bientôt)"), width=40,
-                   state="normal" if ouvert else "disabled", command=lambda: choisir("compte")).pack(padx=20, pady=4)
+    tkinter.Button(racine, text="Mon compte cartes.archi", width=40, command=lambda: choisir("compte")).pack(padx=20, pady=4)
     tkinter.Button(racine, text="Annuler", width=40, command=lambda: choisir(None)).pack(padx=20, pady=(4, 16))
     racine.attributes("-topmost", True)
     racine.mainloop()
@@ -106,7 +104,7 @@ def choisir_destination(titre_paquet: str):
     racine = tkinter.Tk()
     racine.withdraw()
     chemin = filedialog.asksaveasfilename(
-        title="Où enregistrer le projet Archicad du site ?", defaultextension=".pln",
+        title="2/2 Où enregistrer le projet Archicad du site ?", defaultextension=".pln",
         initialfile=titre_paquet + ".pln", filetypes=[("Projet Archicad", "*.pln")])
     racine.destroy()
     return Path(chemin) if chemin else None
@@ -119,7 +117,7 @@ def choisir_paquet():
     racine = tkinter.Tk()
     racine.withdraw()
     chemin = filedialog.askopenfilename(
-        title="Paquet site cartes.archi (zip ou site.json)",
+        title="1/2 Choisissez le zip du site 3D cartes.archi",
         filetypes=[("Paquet site", "*.zip *.json")])
     racine.destroy()
     return Path(chemin) if chemin else None
@@ -226,14 +224,15 @@ def main() -> int:
     elif args.analyse:
         chemin = depuis_le_compte(args.analyse)
     else:
-        # Lancé depuis la palette, sans option : on demande d'où vient le paquet.
-        choix = demander_origine()
+        # Lancé depuis Tapir, sans option. Tant que le compte n'est pas ouvert, une seule fenêtre : le zip.
+        ouvert = COMPTE_OUVERT or bool(os.environ.get("CARTES_ARCHI_URL"))
+        choix = demander_origine() if ouvert else "fichier"
         if choix is None:
-            print(f"{SCRIPT_NAME} : annulé.")
+            print(f"{SCRIPT_NAME} : arrêt à la première fenêtre, fermée sans choisir d'où vient le site. Rien n'a été modifié.")
             return 1
         chemin = depuis_le_compte(None) if choix == "compte" else choisir_paquet()
     if not chemin:
-        print(f"{SCRIPT_NAME} : aucun paquet choisi.")
+        print(f"{SCRIPT_NAME} : arrêt au choix du zip, aucun fichier sélectionné. Rien n'a été modifié.")
         return 1
     site = ouvrir_paquet(chemin)
     donnees = load(site)                      # contrôle hors ligne, affiche le bilan du paquet
@@ -249,7 +248,7 @@ def main() -> int:
         source = None
         copie = args.enregistrer_sous or choisir_destination("Site cartes.archi")
         if not copie:
-            print(f"{SCRIPT_NAME} : annulé, aucun emplacement choisi. Rien n'a été modifié.")
+            print(f"{SCRIPT_NAME} : arrêt au choix de l'emplacement du projet, aucun nom donné. Rien n'a été modifié.")
             return 1
         copie = copie.expanduser().resolve().with_suffix(".pln")
         if copie.exists() or copie.with_suffix(".import.json").exists():
