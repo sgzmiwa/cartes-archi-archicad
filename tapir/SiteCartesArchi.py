@@ -56,6 +56,21 @@ _tcl_de_python_de_base()
 SCRIPTS = Path(__file__).resolve().parent / "scripts"
 
 
+TYPES_3D = ("Morph", "Mesh", "Wall", "Roof", "Slab", "Object", "Column", "Beam", "Stair")
+
+
+def refus_du_projet(client, info: dict):
+    """Dit pourquoi le projet ouvert ne convient pas, ou None s'il convient. Ne modifie rien."""
+    if info.get("isTeamwork"):
+        return "projet Teamwork refusé. Ouvrez un projet individuel vide."
+    if info.get("isUntitled") or not info.get("projectPath"):
+        return "enregistrez d'abord le projet ouvert (un projet vide suffit), puis relancez le script."
+    if any(client.call("GetElementsByType", elementType=t)["elements"] for t in TYPES_3D):
+        return (f"le projet ouvert ({Path(info['projectPath']).name}) contient déjà des éléments 3D, peut-être un site déjà importé. "
+                "Ouvrez un projet neuf et vide, enregistrez-le, puis relancez le script. Rien n'a été modifié.")
+    return None
+
+
 def demander_origine():
     """Petite fenêtre à trois boutons : "compte", "fichier" ou None si la fenêtre est fermée."""
     import tkinter
@@ -176,6 +191,13 @@ def main() -> int:
         compte.oublier_jeton()
         print(f"{SCRIPT_NAME} : jeton oublié sur ce poste.")
         return 0
+    # Le projet ouvert est contrôlé avant de demander le paquet : un refus arrive tout de suite.
+    client = p.AC(args.port)
+    info = client.call("GetProjectInfo")
+    refus = refus_du_projet(client, info)
+    if refus:
+        print(f"{SCRIPT_NAME} : {refus}")
+        return 1
     if args.paquet:
         chemin = args.paquet
     elif args.fichier:
@@ -197,18 +219,10 @@ def main() -> int:
     if args.sans_textures:
         donnees = sans_textures(donnees)
 
-    client = p.AC(args.port)
-    info = client.call("GetProjectInfo")
-    if info.get("isUntitled") or not info.get("projectPath"):
-        print(f"{SCRIPT_NAME} : enregistrez d'abord le projet ouvert (un projet vide suffit), puis relancez le script.")
-        return 1
-    if info.get("isTeamwork"):
-        print(f"{SCRIPT_NAME} : projet Teamwork refusé. Ouvrez un projet individuel vide.")
-        return 1
     source = Path(info["projectPath"]).resolve()
     horodatage = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     copie = source.with_name(f"{source.stem}-site-{horodatage}.pln")
-    print(f"{SCRIPT_NAME} : projet de départ {source.name}, copie créée {copie.name}")
+    print(f"{SCRIPT_NAME} : projet de départ {source.name}, copie à créer {copie.name}")
     p.create(client, donnees, site, source, copie)
     print(f"{SCRIPT_NAME} : terminé. Origine {donnees['origine']} ({donnees['repere']}).")
     print("Sources :", donnees["sources"])
@@ -219,6 +233,9 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as erreur:              # message lisible dans la palette, sans trace technique
+        if "Conflit de noms" in str(erreur):
+            erreur = ("ce projet contient déjà des calques ou des surfaces de ce site, sans doute d'un import précédent. "
+                      "Ouvrez un projet neuf et vide, enregistrez-le, puis relancez le script. Rien n'a été modifié.")
         if "timed out" in str(erreur):
             erreur = ("Archicad ne répond plus : il attend sans doute votre réponse dans une fenêtre d'information. "
                       "Cliquez sur Continuer, puis relancez le script depuis un projet vide. La copie partielle peut être supprimée.")
