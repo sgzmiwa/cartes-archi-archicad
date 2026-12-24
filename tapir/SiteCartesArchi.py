@@ -17,8 +17,8 @@ ou le zip qui les contient) : un terrain modifiable et une Forme fermée par bâ
 photos par face quand elles existent. À lancer dans un projet vide. Si le projet est neuf, le script
 demande où l'enregistrer. S'il est déjà enregistré, il reste intact : l'import se fait dans une copie à côté.
 
-Sans option, le script va chercher le paquet sur votre compte cartes.archi (connexion par un code
-validé dans le navigateur, une fois). --fichier ouvre un zip déjà téléchargé. --sans-textures importe en maquette blanche.
+Le script demande le zip du site 3D. L'import depuis votre compte cartes.archi ouvrira plus tard.
+--fichier ouvre directement le choix du zip. --sans-textures importe en maquette blanche.
 Pour masquer les photos après coup sans rien réimporter : Vue > Options de vue 3D > Maquette blanche.
 
 Première version, testée sur Archicad 30 et macOS seulement.
@@ -70,9 +70,16 @@ def refus_du_projet(client, info: dict):
     return None
 
 
+# La connexion au compte n'est pas encore ouverte sur cartes.archi : le bouton reste grisé.
+# Passer à True le jour de l'ouverture. CARTES_ARCHI_URL (serveur d'essai) l'active aussi.
+COMPTE_OUVERT = False
+
+
 def demander_origine():
     """Petite fenêtre à trois boutons : "compte", "fichier" ou None si la fenêtre est fermée."""
+    import os
     import tkinter
+    ouvert = COMPTE_OUVERT or bool(os.environ.get("CARTES_ARCHI_URL"))
     racine = tkinter.Tk()
     racine.title(SCRIPT_NAME)
     racine.resizable(False, False)
@@ -84,7 +91,8 @@ def demander_origine():
 
     tkinter.Label(racine, text="D'où vient le site 3D à importer ?", padx=28, pady=16).pack()
     tkinter.Button(racine, text="Un fichier zip téléchargé sur cartes.archi", width=40, command=lambda: choisir("fichier")).pack(padx=20, pady=4)
-    tkinter.Button(racine, text="Mon compte cartes.archi", width=40, command=lambda: choisir("compte")).pack(padx=20, pady=4)
+    tkinter.Button(racine, text="Mon compte cartes.archi" + ("" if ouvert else " (bientôt)"), width=40,
+                   state="normal" if ouvert else "disabled", command=lambda: choisir("compte")).pack(padx=20, pady=4)
     tkinter.Button(racine, text="Annuler", width=40, command=lambda: choisir(None)).pack(padx=20, pady=(4, 16))
     racine.attributes("-topmost", True)
     racine.mainloop()
