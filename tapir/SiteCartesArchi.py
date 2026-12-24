@@ -35,6 +35,8 @@ SCRIPT_NAME = "Site cartes.archi"
 
 
 def _tcl_de_python_de_base() -> None:
+    # Adapté de utilities/ui.py de Tapir (https://github.com/ENZYME-APD/tapir-archicad-automation),
+    # Copyright (c) 2024 Enzyme APD, licence MIT.
     """uv lance le script dans un environnement virtuel : sur macOS, Tcl/Tk n'y trouve pas ses fichiers
     et la première boîte de dialogue échoue (« Can't find a usable init.tcl »). Même correctif que les
     scripts fournis avec Tapir : on indique les copies de l'installation Python de base."""
@@ -52,6 +54,27 @@ def _tcl_de_python_de_base() -> None:
 
 _tcl_de_python_de_base()
 SCRIPTS = Path(__file__).resolve().parent / "scripts"
+
+
+def demander_origine():
+    """Petite fenêtre à trois boutons : "compte", "fichier" ou None si la fenêtre est fermée."""
+    import tkinter
+    racine = tkinter.Tk()
+    racine.title(SCRIPT_NAME)
+    racine.resizable(False, False)
+    reponse = {"choix": None}
+
+    def choisir(valeur):
+        reponse["choix"] = valeur
+        racine.destroy()
+
+    tkinter.Label(racine, text="D'où vient le site 3D à importer ?", padx=28, pady=16).pack()
+    tkinter.Button(racine, text="Un fichier zip téléchargé sur cartes.archi", width=40, command=lambda: choisir("fichier")).pack(padx=20, pady=4)
+    tkinter.Button(racine, text="Mon compte cartes.archi", width=40, command=lambda: choisir("compte")).pack(padx=20, pady=4)
+    tkinter.Button(racine, text="Annuler", width=40, command=lambda: choisir(None)).pack(padx=20, pady=(4, 16))
+    racine.attributes("-topmost", True)
+    racine.mainloop()
+    return reponse["choix"]
 
 
 def choisir_paquet():
@@ -161,16 +184,11 @@ def main() -> int:
         chemin = depuis_le_compte(args.analyse)
     else:
         # Lancé depuis la palette, sans option : on demande d'où vient le paquet.
-        import tkinter
-        from tkinter import messagebox
-        racine = tkinter.Tk()
-        racine.withdraw()
-        compte_ = messagebox.askyesnocancel(SCRIPT_NAME, "Importer depuis votre compte cartes.archi ?\n\nOui : choisir une de vos analyses.\nNon : ouvrir un zip déjà téléchargé.", parent=racine)
-        racine.destroy()
-        if compte_ is None:
+        choix = demander_origine()
+        if choix is None:
             print(f"{SCRIPT_NAME} : annulé.")
             return 1
-        chemin = depuis_le_compte(None) if compte_ else choisir_paquet()
+        chemin = depuis_le_compte(None) if choix == "compte" else choisir_paquet()
     if not chemin:
         print(f"{SCRIPT_NAME} : aucun paquet choisi.")
         return 1

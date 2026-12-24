@@ -6,21 +6,29 @@ Première version, testée sur Archicad 30 et macOS seulement.
 
 ## Installation
 
-1. Installez l'extension Tapir dans Archicad.
-2. Dans Archicad, menu Tapir > Script Manager > Add scripts > A GitHub repository, puis indiquez le dépôt `sgzmiwa/cartes-archi-archicad` et le dossier `tapir`.
-3. Dans la palette Tapir, choisissez « Reload scripts... ». Le script `SiteCartesArchi.py` apparaît dans la liste.
+1. Installez Tapir, l'extension gratuite d'Archicad : téléchargez l'installeur sur [archicad-api.com](https://archicad-api.com/start/), lancez-le, puis redémarrez Archicad. Un menu **Tapir** apparaît.
+2. Dans Archicad : menu **Tapir > Script Manager**, puis **Add scripts > A GitHub repository**. Collez ce lien et cliquez sur **OK** :
 
-Tapir installe seul ce dont le script a besoin.
+```text
+https://github.com/sgzmiwa/cartes-archi-archicad/tree/main/tapir
+```
+
+3. **SiteCartesArchi** apparaît dans vos scripts. Si Tapir propose d'installer uv, acceptez : c'est ce qui lui permet de lancer le script.
+
+Sans le lien GitHub : bouton vert **Code > Download ZIP** en haut de cette page, décompressez, puis **Add scripts > A folder of scripts** et choisissez le dossier `tapir`.
 
 ## Utilisation
 
-1. Ouvrez un projet Archicad vide et enregistrez-le.
-2. Lancez `SiteCartesArchi.py` depuis la palette.
-3. Choisissez d'importer depuis votre compte cartes.archi, ou depuis un fichier zip déjà téléchargé sur la page de l'analyse.
+1. Sur cartes.archi, ouvrez votre analyse et téléchargez le site 3D pour Archicad (un fichier zip).
+2. Dans Archicad, créez un projet vide et enregistrez-le.
+3. Sélectionnez **SiteCartesArchi** dans la palette Tapir et cliquez sur **Run**.
+4. Choisissez « Un fichier zip téléchargé sur cartes.archi », puis le zip.
 
 Le script n'écrit jamais dans le projet ouvert. Il en enregistre une copie à côté, puis y crée les calques, les surfaces, les Formes et le terrain. Un journal `.import.json` relie chaque bâtiment à son identifiant de la BD TOPO.
 
-Pour masquer les photos et travailler en maquette blanche : Vue > Options de vue 3D > Maquette blanche.
+Pour masquer les photos et travailler en maquette blanche : **Vue > Options de vue 3D > Maquette blanche**. Pour les retrouver : **Ombrage simple**.
+
+Le guide illustré est dans [docs/Guide-site-3D-Archicad.pdf](docs/Guide-site-3D-Archicad.pdf).
 
 ## Ce que le script refuse
 
@@ -42,5 +50,9 @@ Le script ne contient aucune donnée. Chaque paquet importé affiche ses sources
 ## Connexion au compte
 
 La connexion passe par un code validé dans votre navigateur. Aucun mot de passe n'est saisi dans Archicad. Le jeton est gardé sur votre poste, dans `~/.cartes-archi/jeton`, lisible par vous seul. `SiteCartesArchi.py --deconnecter` l'efface.
+
+## Licence
+
+MIT, Copyright (c) 2026 SHGZ SAS. Voir [LICENSE](LICENSE) et [NOTICE.md](NOTICE.md).
 
 cartes.archi est édité par SHGZ SAS.
