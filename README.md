@@ -13,18 +13,19 @@ Première version, testée sur Archicad 30 et macOS seulement.
 https://github.com/sgzmiwa/cartes-archi-archicad/tree/main/tapir
 ```
 
-3. **SiteCartesArchi** apparaît dans vos scripts. Si Tapir propose d'installer uv, acceptez : c'est ce qui lui permet de lancer le script.
+3. **Site cartes.archi** apparaît dans vos scripts. Si Tapir propose d'installer uv, acceptez : c'est ce qui lui permet de lancer le script.
 
 Sans le lien GitHub : bouton vert **Code > Download ZIP** en haut de cette page, décompressez, puis **Add scripts > A folder of scripts** et choisissez le dossier `tapir`.
 
 ## Utilisation
 
 1. Sur cartes.archi, ouvrez votre analyse et téléchargez le site 3D pour Archicad (un fichier zip).
-2. Dans Archicad, créez un projet vide et enregistrez-le.
-3. Sélectionnez **SiteCartesArchi** dans la palette Tapir et cliquez sur **Run**.
+2. Dans Archicad, créez un projet vide.
+3. Menu **Tapir > Script Manager** : sélectionnez **Site cartes.archi** et cliquez sur **Run**.
 4. Choisissez « Un fichier zip téléchargé sur cartes.archi », puis le zip.
+5. Si le projet n'a jamais été enregistré, indiquez où l'enregistrer.
 
-Le script n'écrit jamais dans le projet ouvert. Il en enregistre une copie à côté, puis y crée les calques, les surfaces, les Formes et le terrain. Un journal `.import.json` relie chaque bâtiment à son identifiant de la BD TOPO.
+Si le projet était déjà enregistré, il reste intact : l'import se fait dans une copie à côté. Le script y crée les calques, les surfaces, les Formes et le terrain. Un journal `.import.json` relie chaque bâtiment à son identifiant de la BD TOPO.
 
 Pour masquer les photos et travailler en maquette blanche : **Vue > Options de vue 3D > Maquette blanche**. Pour les retrouver : **Ombrage simple**.
 
@@ -32,7 +33,7 @@ Le guide illustré est dans [docs/Guide-site-3D-Archicad.pdf](docs/Guide-site-3D
 
 ## Ce que le script refuse
 
-- un projet non enregistré ou un projet Teamwork ;
+- un projet Teamwork ;
 - un projet qui contient déjà des éléments 3D ;
 - un paquet incomplet, ou dont une image manque.
 

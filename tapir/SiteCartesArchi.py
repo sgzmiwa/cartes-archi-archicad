@@ -13,9 +13,9 @@
 """Site cartes.archi
 
 Importe dans Archicad un paquet « site 3D » téléchargé sur cartes.archi (site.json + dossier maps,
-ou le zip qui les contient) : un terrain modifiable et une Forme fermée par pan de toit, avec les
-photos par face quand elles existent. N'écrit jamais dans le projet ouvert : le script en crée une
-copie à côté, puis y ajoute calques, surfaces, Formes et terrain.
+ou le zip qui les contient) : un terrain modifiable et une Forme fermée par bâtiment, avec les
+photos par face quand elles existent. À lancer dans un projet vide. Si le projet est neuf, le script
+demande où l'enregistrer. S'il est déjà enregistré, il reste intact : l'import se fait dans une copie à côté.
 
 Sans option, le script va chercher le paquet sur votre compte cartes.archi (connexion par un code
 validé dans le navigateur, une fois). --fichier ouvre un zip déjà téléchargé. --sans-textures importe en maquette blanche.
@@ -63,11 +63,10 @@ def refus_du_projet(client, info: dict):
     """Dit pourquoi le projet ouvert ne convient pas, ou None s'il convient. Ne modifie rien."""
     if info.get("isTeamwork"):
         return "projet Teamwork refusé. Ouvrez un projet individuel vide."
-    if info.get("isUntitled") or not info.get("projectPath"):
-        return "enregistrez d'abord le projet ouvert (un projet vide suffit), puis relancez le script."
     if any(client.call("GetElementsByType", elementType=t)["elements"] for t in TYPES_3D):
-        return (f"le projet ouvert ({Path(info['projectPath']).name}) contient déjà des éléments 3D, peut-être un site déjà importé. "
-                "Ouvrez un projet neuf et vide, enregistrez-le, puis relancez le script. Rien n'a été modifié.")
+        nom = Path(info["projectPath"]).name if info.get("projectPath") else "sans titre"
+        return (f"le projet ouvert ({nom}) contient déjà des éléments 3D, peut-être un site déjà importé. "
+                "Ouvrez un projet neuf et vide, puis relancez le script. Rien n'a été modifié.")
     return None
 
 
@@ -90,6 +89,19 @@ def demander_origine():
     racine.attributes("-topmost", True)
     racine.mainloop()
     return reponse["choix"]
+
+
+def choisir_destination(titre_paquet: str):
+    """Projet neuf jamais enregistré : demande où l'enregistrer."""
+    import tkinter
+    from tkinter import filedialog
+    racine = tkinter.Tk()
+    racine.withdraw()
+    chemin = filedialog.asksaveasfilename(
+        title="Où enregistrer le projet Archicad du site ?", defaultextension=".pln",
+        initialfile=titre_paquet + ".pln", filetypes=[("Projet Archicad", "*.pln")])
+    racine.destroy()
+    return Path(chemin) if chemin else None
 
 
 def choisir_paquet():
@@ -178,6 +190,7 @@ def main() -> int:
     a.add_argument("--paquet", type=Path, help="zip, dossier ou site.json déjà téléchargé")
     a.add_argument("--fichier", action="store_true", help="choisir un fichier au lieu de passer par le compte")
     a.add_argument("--analyse", help="identifiant de l'analyse cartes.archi à importer")
+    a.add_argument("--enregistrer-sous", type=Path, help="projet neuf : fichier .pln à créer (sinon une fenêtre le demande)")
     a.add_argument("--sans-textures", action="store_true", help="importer en maquette blanche, sans les photos")
     a.add_argument("--deconnecter", action="store_true", help="oublier le jeton cartes.archi enregistré sur ce poste")
     args, _ = a.parse_known_args()
@@ -219,10 +232,22 @@ def main() -> int:
     if args.sans_textures:
         donnees = sans_textures(donnees)
 
-    source = Path(info["projectPath"]).resolve()
-    horodatage = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    copie = source.with_name(f"{source.stem}-site-{horodatage}.pln")
-    print(f"{SCRIPT_NAME} : projet de départ {source.name}, copie à créer {copie.name}")
+    if info.get("projectPath") and not info.get("isUntitled"):
+        source = Path(info["projectPath"]).resolve()
+        horodatage = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        copie = source.with_name(f"{source.stem}-site-{horodatage}.pln")
+        print(f"{SCRIPT_NAME} : projet de départ {source.name}, copie à créer {copie.name}")
+    else:
+        source = None
+        copie = args.enregistrer_sous or choisir_destination("Site cartes.archi")
+        if not copie:
+            print(f"{SCRIPT_NAME} : annulé, aucun emplacement choisi. Rien n'a été modifié.")
+            return 1
+        copie = copie.expanduser().resolve().with_suffix(".pln")
+        if copie.exists() or copie.with_suffix(".import.json").exists():
+            print(f"{SCRIPT_NAME} : {copie.name} existe déjà à cet endroit. Relancez et choisissez un autre nom. Rien n'a été modifié.")
+            return 1
+        print(f"{SCRIPT_NAME} : projet neuf, à enregistrer sous {copie.name}")
     p.create(client, donnees, site, source, copie)
     print(f"{SCRIPT_NAME} : terminé. Origine {donnees['origine']} ({donnees['repere']}).")
     print("Sources :", donnees["sources"])
@@ -235,7 +260,7 @@ if __name__ == "__main__":
     except Exception as erreur:              # message lisible dans la palette, sans trace technique
         if "Conflit de noms" in str(erreur):
             erreur = ("ce projet contient déjà des calques ou des surfaces de ce site, sans doute d'un import précédent. "
-                      "Ouvrez un projet neuf et vide, enregistrez-le, puis relancez le script. Rien n'a été modifié.")
+                      "Ouvrez un projet neuf et vide, puis relancez le script. Rien n'a été modifié.")
         if "timed out" in str(erreur):
             erreur = ("Archicad ne répond plus : il attend sans doute votre réponse dans une fenêtre d'information. "
                       "Cliquez sur Continuer, puis relancez le script depuis un projet vide. La copie partielle peut être supprimée.")

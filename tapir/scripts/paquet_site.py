@@ -32,6 +32,8 @@ class AC:
   need('error' not in d,name+str(d.get('error')));return d
  def guard(self,target):
   info=self.call('GetProjectInfo')
+  if target is None:                 # projet neuf, jamais enregistré
+   need(info.get('isUntitled') and not info.get('isTeamwork'),'Le projet ouvert a changé');return
   need(info.get('projectPath') and Path(info['projectPath']).resolve()==target and not info.get('isTeamwork'),'Cible différente ou Teamwork')
 def array(rows,n,key):
  need(len(rows)==n and all(r.get(key) for r in rows),str([x for x in rows if not x.get(key)])[:300]+' : réponse incomplète')
@@ -52,9 +54,10 @@ def same_surface(a,b):
  if not y:return not x or not x.get('name')
  return bool(x) and x.get('name') in (y['name'],Path(y['name']).stem) and all(abs(x[k]-y[k])<.00001 for k in ('xSize','ySize','rotationAngle'))
 def create(client,d,f,source,dest):
- source=source.resolve(strict=True);dest=dest.resolve()
+ # source=None : projet neuf jamais enregistré, il est enregistré directement sous dest.
+ source=source.resolve(strict=True) if source else None;dest=dest.resolve()
  journal=dest.with_suffix('.import.json')
- need(source.suffix.lower()==dest.suffix.lower()=='.pln' and not dest.exists() and not journal.exists(),'PLN source enregistré et noms de sortie inédits requis')
+ need((source is None or source.suffix.lower()=='.pln') and dest.suffix.lower()=='.pln' and not dest.exists() and not journal.exists(),'PLN source enregistré et noms de sortie inédits requis')
  client.guard(source)
  volumes=d['volumes'];terrain=d.get('terrain');mats=d['surfaces']
  layers=sorted({v['calque'] for v in volumes+([terrain] if terrain else [])})
